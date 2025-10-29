@@ -2,6 +2,7 @@ import React, { createContext, useState, useEffect } from "react";
 import * as SQLite from "expo-sqlite";
 
 const db = SQLite.openDatabaseSync("tasks.db");
+const API_URL = "https://68cac60b430c4476c34ae5c5.mockapi.io/product";
 
 // Kiểu dữ liệu
 export interface Task {
@@ -27,6 +28,22 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [tasks, setTasks] = useState<Task[]>([]);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [userName, setUserName] = useState("");
+  
+  const fetchTasks =async () => {
+      try {
+     const res = await fetch(API_URL);
+    const data = await res.json();
+    setTasks(data);
+    } catch (error) {
+     console.error("Error fetching tasks:", error);
+    }
+    try {
+      const result = db.getAllSync("SELECT * FROM tasks");
+      setTasks(result.map((r: any) => ({ id: String(r.id), title: r.title })));
+    } catch (err) {
+      console.error("Error fetching tasks:", err);
+    }
+  };
 
   useEffect(() => {
     db.execSync(`
@@ -38,14 +55,6 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
     fetchTasks();
   }, []);
 
-  const fetchTasks = () => {
-    try {
-      const result = db.getAllSync("SELECT * FROM tasks");
-      setTasks(result.map((r: any) => ({ id: String(r.id), title: r.title })));
-    } catch (err) {
-      console.error("Error fetching tasks:", err);
-    }
-  };
 
   const addTask = (text: string) => {
     if (!text.trim()) return;
